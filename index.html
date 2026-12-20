@@ -183,43 +183,59 @@
   <!-- ===================== MAIN WORKSPACE ===================== -->
   <div class="flex-1 flex flex-col min-w-0">
 
-    <!-- Top Bar -->
-    <header id="topBar" class="sticky top-0 z-20 bg-[var(--card)]/90 backdrop-blur border-b border-[var(--border)] px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <button onclick="toggleMobileDrawer(true)" class="lg:hidden p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-        <h1 id="pageTitle" class="text-base sm:text-lg font-bold tracking-tight truncate">Overview</h1>
-      </div>
+    <!-- Top Bar (Responsive: 2 clean rows on phone, 1 row on tablet/laptop) -->
+    <header id="topBar" class="sticky top-0 z-20 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)] px-3 sm:px-4 lg:px-6 py-2.5">
+      <div class="max-w-7xl mx-auto w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
 
-      <!-- Month Selector -->
-      <div class="flex items-center gap-1 bg-[var(--bg)] border border-[var(--border)] rounded-xl p-1 shrink-0">
-        <button onclick="shiftMonth(-1)" class="p-1.5 rounded-lg hover:bg-[var(--card)] transition" title="Previous Month">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-        </button>
-        <span id="monthLabel" class="text-xs sm:text-sm font-semibold px-2.5 tabular-nums whitespace-nowrap">Dec 2026</span>
-        <button onclick="shiftMonth(1)" class="p-1.5 rounded-lg hover:bg-[var(--card)] transition" title="Next Month">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-        </button>
-      </div>
+        <!-- Row 1 on Phone: Menu + Full Title + Right Icons on Mobile -->
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="toggleMobileDrawer(true)" aria-label="Open menu" class="lg:hidden p-2 -ml-1 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <h1 id="pageTitle" class="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap truncate">Overview</h1>
+          </div>
 
-      <div class="flex items-center gap-2">
-        <!-- Quick Search (Desktop) -->
-        <div class="hidden md:flex relative">
-          <svg class="w-4 h-4 text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
-          <input id="globalSearch" type="text" placeholder="Search transactions..." oninput="handleGlobalSearch(this.value)" class="pl-9 pr-3 py-1.5 w-48 lg:w-56 text-xs rounded-xl bg-[var(--bg)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+          <!-- Mobile-only Right Controls -->
+          <div class="flex sm:hidden items-center gap-1.5 shrink-0">
+            <button id="topLockBtnMob" onclick="lockApp()" class="hidden p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Lock App">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            </button>
+            <button onclick="toggleTheme()" class="p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Light/Dark Theme">
+              <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+          </div>
         </div>
 
-        <!-- Lock Button (shown if PIN enabled) -->
-        <button id="topLockBtn" onclick="lockApp()" class="hidden p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Lock App">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-        </button>
+        <!-- Row 2 on Phone: Full-Width Month Switcher (Centered on Desktop) -->
+        <div class="flex items-center justify-between sm:justify-center w-full sm:w-auto gap-1 bg-[var(--bg)] border border-[var(--border)] rounded-xl p-1 shrink-0">
+          <button onclick="shiftMonth(-1)" class="p-1.5 rounded-lg hover:bg-[var(--card)] transition" title="Previous Month">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <span id="monthLabel" class="text-xs sm:text-sm font-semibold px-3 tabular-nums whitespace-nowrap">Dec 2026</span>
+          <button onclick="shiftMonth(1)" class="p-1.5 rounded-lg hover:bg-[var(--card)] transition" title="Next Month">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
 
-        <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Light/Dark Theme">
-          <svg id="themeIconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-        </button>
+        <!-- Desktop / Tablet Right Controls -->
+        <div class="hidden sm:flex items-center gap-2 shrink-0">
+          <div class="hidden md:flex relative">
+            <svg class="w-4 h-4 text-[var(--muted)] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+            <input id="globalSearch" type="text" placeholder="Search transactions..." oninput="handleGlobalSearch(this.value)" class="pl-9 pr-3 py-1.5 w-48 lg:w-56 text-xs rounded-xl bg-[var(--bg)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+          </div>
+
+          <button id="topLockBtn" onclick="lockApp()" class="hidden p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Lock App">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </button>
+
+          <button onclick="toggleTheme()" class="p-2 rounded-xl border border-[var(--border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Light/Dark Theme">
+            <svg id="themeIconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+          </button>
+        </div>
+
       </div>
     </header>
 
@@ -364,6 +380,14 @@
       };
     }
 
+    function updateLockButtonsVisibility() {
+      const hidden = !(db.settings.pinEnabled && db.settings.pinCode);
+      const desktopBtn = document.getElementById('topLockBtn');
+      const mobileBtn = document.getElementById('topLockBtnMob');
+      if (desktopBtn) desktopBtn.classList.toggle('hidden', hidden);
+      if (mobileBtn) mobileBtn.classList.toggle('hidden', hidden);
+    }
+
     function loadDB() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -377,7 +401,7 @@
         db = getSampleDB();
       }
       applyTheme(db.settings.theme || 'light');
-      document.getElementById('topLockBtn').classList.toggle('hidden', !(db.settings.pinEnabled && db.settings.pinCode));
+      updateLockButtonsVisibility();
     }
 
     function saveDB() {
@@ -1525,7 +1549,7 @@
     function togglePinSetting() {
       if (db.settings.pinEnabled) {
         db.settings.pinEnabled = false; db.settings.pinCode = ''; saveDB();
-        document.getElementById('topLockBtn').classList.add('hidden');
+        updateLockButtonsVisibility();
         render(); showToast('PIN disabled');
       } else {
         openModal(`
@@ -1542,7 +1566,7 @@
       const p = document.getElementById('newPin').value.trim();
       if (!/^\d{4}$/.test(p)) return showToast('Enter 4 digits');
       db.settings.pinEnabled = true; db.settings.pinCode = p; saveDB();
-      document.getElementById('topLockBtn').classList.remove('hidden');
+      updateLockButtonsVisibility();
       closeModal(); render(); showToast('PIN enabled');
     }
     function lockApp() { pinEntry = ''; updatePinDots(); document.getElementById('pinError').textContent=''; document.getElementById('pinLockScreen').classList.remove('hidden'); }
@@ -1566,7 +1590,7 @@
     function importJSON(e) {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = ev => { try { db = JSON.parse(ev.target.result); saveDB(); render(); showToast('Backup restored!'); } catch(err) { showToast('Invalid JSON'); } };
+      r.onload = ev => { try { db = JSON.parse(ev.target.result); saveDB(); updateLockButtonsVisibility(); render(); showToast('Backup restored!'); } catch(err) { showToast('Invalid JSON'); } };
       r.readAsText(f); e.target.value = '';
     }
     function exportCSV() {
@@ -1705,6 +1729,7 @@
         if (!res.ok) throw new Error();
         db = await res.json();
         saveDB();
+        updateLockButtonsVisibility();
         render();
         showToast(`Restored ${latest.name}!`);
       } catch (e) {
