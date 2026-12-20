@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mymoney-v5';
+const CACHE_NAME = 'mymoney-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (event) => {
