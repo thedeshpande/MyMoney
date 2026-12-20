@@ -297,6 +297,8 @@
 
     let currentPage = 'overview';
     let selectedMonth = '2026-12';
+    let overviewMode = 'month'; // 'month' | 'day'
+    let selectedDay = todayISO();
     let txnFilters = { q: '', type: 'all', accountId: 'all', category: 'all', sort: 'date_desc' };
     let pinEntry = '';
     let driveToken = null;
@@ -575,6 +577,16 @@
       const upcoming = db.bills.filter(b => b.status === 'pending').sort((a,b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4);
       const openLoans = db.lending.filter(l => l.remaining > 0).slice(0, 3);
 
+      // Day-wise expense map for selected month
+      const dayTotals = {};
+      k.monthTxns.filter(t => t.type === 'expense').forEach(t => {
+        dayTotals[t.date] = (dayTotals[t.date] || 0) + Number(t.amount);
+      });
+      const dayEntries = Object.entries(dayTotals).sort((a, b) => b[0].localeCompare(a[0]));
+      const dayTxns = db.transactions.filter(t => t.type === 'expense' && t.date === selectedDay);
+      const daySum = dayTxns.reduce((s, t) => s + Number(t.amount), 0);
+      const maxDay = Math.max(1000, ...dayEntries.map(d => d[1]));
+
       // 6-month trend bars
       const months6 = [];
       let [yy, mm] = selectedMonth.split('-').map(Number);
@@ -652,6 +664,58 @@
             <div class="mm-card p-4"><div class="text-[11px] text-[var(--muted)] font-medium">Monthly Expenses</div><div class="text-lg font-bold mt-1 text-rose-500 tabular-nums">${fmtINR(k.expenses)}</div></div>
           </div>
 
+          <!-- Month-Wise / Day-Wise Expenses Switcher -->
+          <div class="mm-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm">Expense Breakdown (${overviewMode === 'day' ? 'Day-Wise' : 'Month-Wise'})</h3>
+                <p class="text-xs text-[var(--muted)]">${formatMonthLabel(selectedMonth)}</p>
+              </div>
+              <div class="flex items-center gap-1 bg-[var(--bg)] border border-[var(--border)] rounded-xl p-1 text-xs font-semibold">
+                <button onclick="overviewMode='month'; render()" class="px-3 py-1 rounded-lg transition ${overviewMode === 'month' ? 'bg-[#10B981] text-white' : 'text-[var(--muted)]'}">Month-Wise</button>
+                <button onclick="overviewMode='day'; render()" class="px-3 py-1 rounded-lg transition ${overviewMode === 'day' ? 'bg-[#10B981] text-white' : 'text-[var(--muted)]'}">Day-Wise</button>
+              </div>
+            </div>
+
+            ${overviewMode === 'day' ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs">
+                <div class="flex items-center gap-2">
+                  <label class="font-semibold text-[var(--muted)]">Pick Day:</label>
+                  <input type="date" value="${selectedDay}" onchange="selectedDay=this.value; render()" class="px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs"/>
+                </div>
+                <div class="font-bold text-rose-500 tabular-nums">${fmtShortDate(selectedDay)}: ${fmtINR(daySum)}</div>
+              </div>
+              <div class="space-y-2">
+                ${dayTxns.length ? dayTxns.map(t => `
+                  <div class="flex items-center justify-between text-xs py-1.5 border-b border-[var(--border)] last:border-0">
+                    <div>
+                      <div class="font-semibold">${esc(t.note || t.category)}</div>
+                      <div class="text-[11px] text-[var(--muted)]">${esc(t.category)}</div>
+                    </div>
+                    <span class="font-bold text-rose-500 tabular-nums">-${fmtINR(t.amount)}</span>
+                  </div>
+                `).join('') : '<p class="text-xs text-[var(--muted)] text-center py-4">No expenses recorded on this day.</p>'}
+              </div>
+            ` : `
+              <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                ${dayEntries.length ? dayEntries.map(([d, amt]) => {
+                  const w = Math.min(100, Math.round((amt / maxDay) * 100));
+                  return `
+                    <button onclick="selectedDay='${d}'; overviewMode='day'; render()" class="w-full text-left group">
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="font-medium group-hover:text-emerald-600">${fmtShortDate(d)}</span>
+                        <span class="font-bold text-rose-500 tabular-nums">${fmtINR(amt)}</span>
+                      </div>
+                      <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full bg-rose-500 rounded-full" style="width:${w}%"></div>
+                      </div>
+                    </button>
+                  `;
+                }).join('') : '<p class="text-xs text-[var(--muted)] text-center py-4">No expenses in this month yet.</p>'}
+              </div>
+            `}
+          </div>
+
           <!-- Charts Row -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="mm-card p-5 lg:col-span-2">
@@ -661,8 +725,8 @@
                   <p class="text-xs text-[var(--muted)]">Last 6 months cash flow</p>
                 </div>
                 <div class="flex items-center gap-3 text-[11px] font-medium">
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>Income</span>
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>Expenses</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Income</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Expenses</span>
                 </div>
               </div>
               <div class="h-44 flex items-end justify-between gap-2 pt-4">
@@ -1001,10 +1065,10 @@
       `;
     }
 
-    // ================= 6. LENDING & BORROWING =================
+    // ================= 6. LENDING & BORROWING (RECEIVABLES SMS/WA ONLY + HISTORY) =================
     function renderLending() {
-      const rec = db.lending.filter(l => l.direction==='lent').reduce((s,l)=>s+Number(l.remaining),0);
-      const pay = db.lending.filter(l => l.direction==='borrowed').reduce((s,l)=>s+Number(l.remaining),0);
+      const rec = db.lending.filter(l => l.direction === 'lent').reduce((s, l) => s + Number(l.remaining), 0);
+      const pay = db.lending.filter(l => l.direction === 'borrowed').reduce((s, l) => s + Number(l.remaining), 0);
       return `
         <div class="space-y-4 fade-in">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1016,10 +1080,12 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${db.lending.map(l => {
+              const isLent = l.direction === 'lent';
               const msg = `Hi ${l.person}, gentle reminder that ₹${l.remaining} is currently pending${l.dueDate ? ' (due ' + fmtShortDate(l.dueDate) + ')' : ''}. Please settle it when convenient. Thanks!`;
               const phoneClean = (l.phone || '').replace(/\D/g, '');
               const waPhone = phoneClean.length === 10 ? '91' + phoneClean : phoneClean;
               const overdue = l.remaining > 0 && l.dueDate && l.dueDate < todayISO();
+              const histCount = (l.history || []).length;
               return `
                 <div class="mm-card p-5 space-y-3">
                   <div class="flex items-start justify-between">
@@ -1028,17 +1094,21 @@
                         <h4 class="font-bold text-base">${esc(l.person)}</h4>
                         ${overdue ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 text-[9px] font-bold uppercase">Overdue</span>' : ''}
                       </div>
-                      <div class="text-xs text-[var(--muted)]">${l.direction==='lent'?'Money Lent (Receivable)':'Money Borrowed (Payable)'} • Due ${fmtShortDate(l.dueDate) || '—'}</div>
+                      <div class="text-xs text-[var(--muted)]">${isLent ? 'Money Lent (Receivable)' : 'Money Borrowed (Payable)'} • Due ${fmtShortDate(l.dueDate) || '—'}</div>
+                      ${l.note ? `<div class="text-[11px] text-[var(--muted)] mt-0.5">Note: ${esc(l.note)}</div>` : ''}
                     </div>
                     <div class="text-right">
-                      <div class="text-lg font-extrabold tabular-nums ${l.direction==='lent'?'text-emerald-600':'text-rose-500'}">${fmtINR(l.remaining)}</div>
+                      <div class="text-lg font-extrabold tabular-nums ${isLent ? 'text-emerald-600' : 'text-rose-500'}">${fmtINR(l.remaining)}</div>
                       <div class="text-[10px] text-[var(--muted)]">of ${fmtINR(l.original)}</div>
                     </div>
                   </div>
-                  <div class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]">
+                  <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
                     <button onclick="openRepaymentModal('${l.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">+ Repay</button>
-                    <a href="sms:${phoneClean}?body=${encodeURIComponent(msg)}" class="px-3 py-1.5 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-400 text-xs font-semibold">SMS</a>
-                    <a href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-green-500/12 text-green-700 dark:text-green-400 text-xs font-semibold">WhatsApp</a>
+                    <button onclick="openLendingHistoryModal('${l.id}')" class="px-3 py-1.5 rounded-lg bg-slate-500/12 text-[var(--text)] text-xs font-semibold">History (${histCount})</button>
+                    ${isLent ? `
+                      <a href="sms:${phoneClean}?body=${encodeURIComponent(msg)}" class="px-3 py-1.5 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-400 text-xs font-semibold">SMS</a>
+                      <a href="https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-green-500/12 text-green-700 dark:text-green-400 text-xs font-semibold">WhatsApp</a>
+                    ` : ''}
                     <button onclick="deleteLending('${l.id}')" class="ml-auto text-xs text-rose-500 hover:underline">Delete</button>
                   </div>
                 </div>`;
@@ -1523,38 +1593,109 @@
       openModal(`
         <h3 class="font-bold text-base mb-3">Add Lending / Borrowing</h3>
         <form onsubmit="saveLending(event)" class="space-y-3 text-xs">
-          <select id="lDir" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"><option value="lent">Lent (Receivable)</option><option value="borrowed">Borrowed (Payable)</option></select>
+          <select id="lDir" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]">
+            <option value="lent">Lent (Receivable)</option>
+            <option value="borrowed">Borrowed (Payable)</option>
+          </select>
           <input id="lPerson" required placeholder="Person Name" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
-          <input id="lPhone" placeholder="Phone Number" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
-          <input id="lAmt" type="number" required placeholder="Amount (₹)" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
-          <input id="lDue" type="date" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
+          <input id="lPhone" placeholder="Phone Number (for SMS/WhatsApp reminders)" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
+          <input id="lAmt" type="number" step="0.01" required placeholder="Amount (₹)" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-[11px] text-[var(--muted)]">Given/Taken Date</label><input id="lStartDate" type="date" value="${todayISO()}" class="w-full mt-1 px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/></div>
+            <div><label class="text-[11px] text-[var(--muted)]">Due Date (optional)</label><input id="lDue" type="date" class="w-full mt-1 px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/></div>
+          </div>
+          <input id="lNote" placeholder="Note (e.g. Bike repair, Dinner split)" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
           <button class="w-full py-2.5 rounded-xl bg-[#10B981] text-white font-bold">Save Record</button>
         </form>
       `);
     }
+
     function saveLending(e) {
       e.preventDefault();
-      const amt = Number(document.getElementById('lAmt').value)||0;
-      db.lending.unshift({ id:'l_'+Date.now(), direction:document.getElementById('lDir').value, person:document.getElementById('lPerson').value.trim(), phone:document.getElementById('lPhone').value.trim(), original:amt, remaining:amt, dueDate:document.getElementById('lDue').value, history:[] });
+      const amt = Number(document.getElementById('lAmt').value) || 0;
+      const startDate = document.getElementById('lStartDate').value || todayISO();
+      const note = document.getElementById('lNote').value.trim();
+      const dir = document.getElementById('lDir').value;
+      db.lending.unshift({
+        id: 'l_' + Date.now(),
+        direction: dir,
+        person: document.getElementById('lPerson').value.trim(),
+        phone: document.getElementById('lPhone').value.trim(),
+        original: amt,
+        remaining: amt,
+        createdDate: startDate,
+        dueDate: document.getElementById('lDue').value,
+        note,
+        history: [{ date: startDate, amount: amt, type: 'initial', note: note || (dir === 'lent' ? 'Money lent' : 'Money borrowed') }]
+      });
       saveDB(); closeModal(); render(); showToast('Record added');
     }
+
     function openRepaymentModal(id) {
-      const l = db.lending.find(x=>x.id===id); if(!l) return;
+      const l = db.lending.find(x => x.id === id); if (!l) return;
       openModal(`
-        <h3 class="font-bold text-base mb-2">Record Repayment (${esc(l.person)})</h3>
-        <p class="text-xs text-[var(--muted)] mb-3">Remaining: ${fmtINR(l.remaining)}</p>
+        <h3 class="font-bold text-base mb-1">Record Repayment (${esc(l.person)})</h3>
+        <p class="text-xs text-[var(--muted)] mb-3">Remaining: <strong>${fmtINR(l.remaining)}</strong></p>
         <form onsubmit="saveRepayment(event, '${id}')" class="space-y-3 text-xs">
-          <input id="repAmt" type="number" max="${l.remaining}" required placeholder="Repayment Amount (₹)" class="w-full px-3 py-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
+          <input id="repAmt" type="number" step="0.01" max="${l.remaining}" required placeholder="Repayment Amount (₹)" class="w-full px-3 py-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
+          <input id="repDate" type="date" value="${todayISO()}" required class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
+          <input id="repNote" placeholder="Note (e.g. UPI partial, Cash)" class="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)]"/>
           <button class="w-full py-2.5 rounded-xl bg-[#10B981] text-white font-bold">Save Repayment</button>
         </form>
       `);
     }
+
     function saveRepayment(e, id) {
       e.preventDefault();
-      const l = db.lending.find(x=>x.id===id);
-      const amt = Number(document.getElementById('repAmt').value)||0;
-      if (l && amt > 0) { l.remaining = Math.max(0, l.remaining - amt); l.history.push({ date: todayISO(), amount: amt }); saveDB(); closeModal(); render(); showToast('Repayment recorded'); }
+      const l = db.lending.find(x => x.id === id);
+      const amt = Number(document.getElementById('repAmt').value) || 0;
+      const date = document.getElementById('repDate').value || todayISO();
+      const note = document.getElementById('repNote').value.trim();
+      if (l && amt > 0) {
+        l.remaining = Math.max(0, l.remaining - amt);
+        l.history = l.history || [];
+        l.history.push({ date, amount: amt, type: 'repay', note: note || 'Repayment' });
+        saveDB(); closeModal(); render(); showToast('Repayment recorded');
+      }
     }
+
+    function openLendingHistoryModal(id) {
+      const l = db.lending.find(x => x.id === id); if (!l) return;
+      const isLent = l.direction === 'lent';
+      const hist = [...(l.history || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      openModal(`
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <h3 class="font-bold text-base">${esc(l.person)} — History</h3>
+            <p class="text-xs text-[var(--muted)]">${isLent ? 'Receivable' : 'Payable'} • Remaining: <strong>${fmtINR(l.remaining)}</strong> of ${fmtINR(l.original)}</p>
+          </div>
+          <button onclick="closeModal()" class="text-[var(--muted)]">✕</button>
+        </div>
+        ${l.createdDate || l.note ? `
+          <div class="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs mb-3">
+            <div class="text-[10px] font-bold uppercase text-[var(--muted)]">Original Entry</div>
+            <div class="font-semibold mt-0.5">${fmtINR(l.original)} • ${fmtShortDate(l.createdDate) || 'Initial date not set'}</div>
+            ${l.note ? `<div class="text-[var(--muted)] mt-0.5">${esc(l.note)}</div>` : ''}
+          </div>
+        ` : ''}
+        <div class="space-y-2 max-h-64 overflow-y-auto">
+          ${hist.length ? hist.map(h => {
+            const isInit = h.type === 'initial';
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs">
+                <div>
+                  <div class="font-semibold">${isInit ? (isLent ? 'Lent' : 'Borrowed') : 'Repaid'} • ${fmtShortDate(h.date)}</div>
+                  <div class="text-[11px] text-[var(--muted)]">${esc(h.note || '—')}</div>
+                </div>
+                <span class="font-bold tabular-nums ${isInit ? (isLent ? 'text-emerald-600' : 'text-rose-500') : 'text-blue-500'}">${isInit ? '' : '−'}${fmtINR(h.amount)}</span>
+              </div>
+            `;
+          }).join('') : '<p class="text-xs text-[var(--muted)] text-center py-6">No history entries yet.</p>'}
+        </div>
+        <button onclick="closeModal()" class="w-full mt-4 py-2.5 rounded-xl bg-[#10B981] text-white text-xs font-bold">Close</button>
+      `);
+    }
+
     function deleteLending(id) { db.lending = db.lending.filter(x=>x.id!==id); saveDB(); render(); }
 
     function openAddInvestmentModal() {
